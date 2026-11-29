@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import '../constants/app_constants.dart';
 
 /// Abstract contract for checking true internet connectivity.
@@ -27,6 +28,10 @@ class NetworkInfoImpl implements NetworkInfo {
 
   void _startMonitoring() {
     _timer?.cancel();
+    if (kIsWeb) {
+      // On Web, dart:io sockets/DNS lookups are unsupported; let HTTP client errors handle offline state.
+      return;
+    }
     _timer = Timer.periodic(const Duration(seconds: 5), (_) async {
       final connected = await isConnected;
       if (_lastState != connected) {
@@ -38,6 +43,9 @@ class NetworkInfoImpl implements NetworkInfo {
 
   @override
   Future<bool> get isConnected async {
+    if (kIsWeb) {
+      return true;
+    }
     try {
       // 1. Primary check: Lookup domain address of backend API
       final result = await InternetAddress.lookup(primaryHost).timeout(const Duration(seconds: 4));

@@ -1,14 +1,16 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
+import 'web_audio_store.dart';
 
 class FilePickerService {
   static const List<String> allowedExtensions = ['m4a', 'wav', 'aac', 'mp3', 'ogg', 'flac'];
   static const int maxFileSizeBytes = 20 * 1024 * 1024; // 20 MB
 
   /// Open device file picker and validate format and size.
-  /// Handles iOS/macOS sandboxed file selection and byte-caching when path is virtual.
+  /// Handles Web in-memory bytes and iOS/macOS sandboxed file selection.
   Future<FilePickerResultInfo?> pickAudioFile() async {
     FilePickerResult? result;
     try {
@@ -30,6 +32,33 @@ class FilePickerService {
     }
 
     final platformFile = result.files.first;
+    final extension = platformFile.extension?.toLowerCase() ??
+        platformFile.name.split('.').last.toLowerCase();
+    if (!allowedExtensions.contains(extension)) {
+      throw Exception('Unsupported audio format (.$extension). Allowed formats: ${allowedExtensions.join(', ')}.');
+    }
+
+    final size = platformFile.size;
+    if (size > maxFileSizeBytes) {
+      final sizeMb = (size / (1024 * 1024)).toStringAsFixed(1);
+      throw Exception('File size ($sizeMb MB) exceeds the maximum limit of 20 MB.');
+    }
+
+    if (kIsWeb) {
+      final bytes = platformFile.bytes;
+      if (bytes == null || bytes.isEmpty) {
+        throw Exception('Failed to read selected audio file bytes.');
+      }
+      final sanitizedName = platformFile.name.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+      final virtualPath = WebAudioStore.put(sanitizedName, bytes);
+      return FilePickerResultInfo(
+        path: virtualPath,
+        name: platformFile.name,
+        sizeBytes: size,
+        extension: extension,
+      );
+    }
+
     String? path = platformFile.path;
 
     // On iOS, selecting files from cloud/Files app may result in a null path.
@@ -46,17 +75,6 @@ class FilePickerService {
 
     if (path == null || path.isEmpty) {
       throw Exception('Failed to access file path. Please try selecting the file again.');
-    }
-
-    final extension = platformFile.extension?.toLowerCase() ?? path.split('.').last.toLowerCase();
-    if (!allowedExtensions.contains(extension)) {
-      throw Exception('Unsupported audio format (.$extension). Allowed formats: ${allowedExtensions.join(', ')}.');
-    }
-
-    final size = platformFile.size;
-    if (size > maxFileSizeBytes) {
-      final sizeMb = (size / (1024 * 1024)).toStringAsFixed(1);
-      throw Exception('File size ($sizeMb MB) exceeds the maximum limit of 20 MB.');
     }
 
     final file = File(path);

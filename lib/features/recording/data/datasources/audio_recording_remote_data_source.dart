@@ -1,8 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/network/api_client.dart';
 import '../../domain/entities/audio_recording_entities.dart';
+import '../services/web_audio_store.dart';
 
 abstract class AudioRecordingRemoteDataSource {
   Future<ConsentEntity> getConsent(String consentType);
@@ -91,17 +94,38 @@ class AudioRecordingRemoteDataSourceImpl implements AudioRecordingRemoteDataSour
   @override
   Future<AudioJobEntity> uploadAudio({required String path, required String recordingType}) async {
     try {
-      final file = File(path);
-      if (!await file.exists()) {
-        throw const ServerException('Audio file not found on device. Please try recording again.');
-      }
+      late List<int> fileBytes;
+      late String filename;
 
-      final fileBytes = await file.readAsBytes();
-      if (fileBytes.isEmpty) {
-        throw const ServerException('The recorded audio file is empty. Please try recording again.');
-      }
+      if (kIsWeb) {
+        if (path.startsWith(WebAudioStore.prefix)) {
+          final cached = WebAudioStore.get(path);
+          if (cached == null || cached.isEmpty) {
+            throw const ServerException('Audio file data not found in browser memory. Please select the file again.');
+          }
+          fileBytes = cached;
+          filename = WebAudioStore.filenameFromKey(path);
+        } else {
+          final blobRes = await http.get(Uri.parse(path));
+          if (blobRes.statusCode != 200 || blobRes.bodyBytes.isEmpty) {
+            throw const ServerException('The recorded audio could not be read from browser memory. Please try recording again.');
+          }
+          fileBytes = blobRes.bodyBytes;
+          filename = 'lungsense_record_${DateTime.now().millisecondsSinceEpoch}.webm';
+        }
+      } else {
+        final file = File(path);
+        if (!await file.exists()) {
+          throw const ServerException('Audio file not found on device. Please try recording again.');
+        }
 
-      final filename = file.path.split(Platform.pathSeparator).last;
+        fileBytes = await file.readAsBytes();
+        if (fileBytes.isEmpty) {
+          throw const ServerException('The recorded audio file is empty. Please try recording again.');
+        }
+
+        filename = file.path.split(Platform.pathSeparator).last;
+      }
       
       final normalizedType = recordingType.trim().toLowerCase();
       final endpoint = normalizedType == 'cough' 

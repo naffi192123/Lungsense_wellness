@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
+import 'web_audio_store.dart';
 
 class AudioPlayerService {
   AudioPlayer? _audioPlayer;
@@ -13,10 +15,23 @@ class AudioPlayerService {
   Stream<Duration> get durationStream => _ensurePlayer().onDurationChanged;
   Stream<PlayerState> get stateStream => _ensurePlayer().onPlayerStateChanged;
 
+  Source _resolveSource(String path) {
+    if (kIsWeb) {
+      if (path.startsWith(WebAudioStore.prefix)) {
+        final bytes = WebAudioStore.get(path);
+        if (bytes != null) {
+          return BytesSource(bytes);
+        }
+      }
+      return UrlSource(path);
+    }
+    return DeviceFileSource(path);
+  }
+
   Future<void> play(String path) async {
     final player = _ensurePlayer();
     await player.stop();
-    await player.play(DeviceFileSource(path));
+    await player.play(_resolveSource(path));
   }
 
   Future<void> pause() async {
@@ -46,7 +61,7 @@ class AudioPlayerService {
   Future<Duration?> getFileDuration(String path) async {
     final player = _ensurePlayer();
     try {
-      await player.setSource(DeviceFileSource(path));
+      await player.setSource(_resolveSource(path));
       final dur = await player.getDuration();
       return dur;
     } catch (_) {

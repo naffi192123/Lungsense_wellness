@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:go_router/go_router.dart';
@@ -44,7 +45,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
     if (widget.logType == 'audio' && widget.itemData is AudioAnalysisEntity) {
       final audio = widget.itemData as AudioAnalysisEntity;
       final path = audio.localAudioPath;
-      if (path != null && path.isNotEmpty && File(path).existsSync()) {
+      if (!kIsWeb && path != null && path.isNotEmpty && File(path).existsSync()) {
         _hasAudioFile = true;
       }
     }

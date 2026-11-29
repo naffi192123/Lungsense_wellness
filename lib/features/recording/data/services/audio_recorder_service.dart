@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
 import 'package:record/record.dart';
@@ -87,12 +88,15 @@ class AudioRecorderService {
       _audioRecorder = AudioRecorder();
     }
 
-    final tempDir = await getTemporaryDirectory();
-    final filePath = '${tempDir.path}/lungsense_record_${DateTime.now().millisecondsSinceEpoch}.m4a';
+    String filePath = '';
+    if (!kIsWeb) {
+      final tempDir = await getTemporaryDirectory();
+      filePath = '${tempDir.path}/lungsense_record_${DateTime.now().millisecondsSinceEpoch}.m4a';
+    }
     _currentRecordingPath = filePath;
 
-    const config = RecordConfig(
-      encoder: AudioEncoder.aacLc,
+    final config = RecordConfig(
+      encoder: kIsWeb ? AudioEncoder.opus : AudioEncoder.aacLc,
       sampleRate: 44100,
       bitRate: 128000,
     );
@@ -167,7 +171,7 @@ class AudioRecorderService {
     if (recorder != null) {
       try {
         final path = await recorder.stop();
-        if (path != null) {
+        if (!kIsWeb && path != null && path.isNotEmpty) {
           final file = File(path);
           if (await file.exists()) {
             await file.delete();
@@ -175,7 +179,7 @@ class AudioRecorderService {
         }
       } catch (_) {}
     }
-    if (_currentRecordingPath != null) {
+    if (!kIsWeb && _currentRecordingPath != null && _currentRecordingPath!.isNotEmpty) {
       try {
         final file = File(_currentRecordingPath!);
         if (await file.exists()) {
