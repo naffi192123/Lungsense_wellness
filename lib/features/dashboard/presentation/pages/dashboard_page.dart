@@ -15,6 +15,7 @@ import '../../../analytics/presentation/pages/analytics_page.dart';
 import '../../../analytics/presentation/bloc/analytics_bloc.dart';
 import '../../../analytics/presentation/bloc/analytics_event.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
+import '../../../profile/data/datasources/profile_remote_data_source.dart';
 import '../../../history/presentation/bloc/history_bloc.dart';
 import '../../../history/presentation/bloc/history_event.dart';
 import '../../../history/presentation/bloc/history_state.dart';
@@ -43,6 +44,25 @@ class _DashboardPageState extends State<DashboardPage> {
     context.read<WellnessBloc>().add(const WellnessFetchDataEvent());
     if (sl.isRegistered<HistoryBloc>()) {
       sl<HistoryBloc>().add(const HistoryFetchEvent());
+    }
+    // Fetch the latest profile name from GET /profile and refresh the display name
+    _fetchAndRefreshProfileName();
+  }
+
+  /// Fetches the user's display name from GET /profile and updates [ApiClient.userName].
+  /// Triggers a setState so the greeting reflects the latest name immediately.
+  Future<void> _fetchAndRefreshProfileName() async {
+    try {
+      if (!sl.isRegistered<ProfileRemoteDataSource>()) return;
+      final profile = await sl<ProfileRemoteDataSource>().getProfile();
+      final name = profile.fullName;
+      if (name != null && name.isNotEmpty && mounted) {
+        // ApiClient.updateUserName was already called inside getProfile().
+        // Force a UI rebuild so the greeting shows the refreshed name.
+        setState(() {});
+      }
+    } catch (_) {
+      // Profile fetch is best-effort; silently ignore errors.
     }
   }
 
@@ -161,19 +181,20 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _buildHomeTab() {
     final authState = context.watch<AuthBloc>().state;
+    // cachedName is populated from GET /profile by _fetchAndRefreshProfileName()
     final cachedName =
         sl.isRegistered<ApiClient>() ? sl<ApiClient>().userName : null;
     String name = 'User';
-    if (authState is AuthAuthenticated) {
+
+    // Priority: Profile API name > AuthBloc state name > email prefix
+    if (cachedName != null && cachedName.isNotEmpty) {
+      name = cachedName.split(' ').first;
+    } else if (authState is AuthAuthenticated) {
       if (authState.user.name != null && authState.user.name!.isNotEmpty) {
         name = authState.user.name!.split(' ').first;
-      } else if (cachedName != null && cachedName.isNotEmpty) {
-        name = cachedName.split(' ').first;
       } else {
         name = authState.user.email.split('@').first;
       }
-    } else if (cachedName != null && cachedName.isNotEmpty) {
-      name = cachedName.split(' ').first;
     }
 
     return BlocBuilder<WellnessBloc, WellnessState>(

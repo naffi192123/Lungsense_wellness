@@ -40,13 +40,13 @@ void main() {
 
     test('emits [loading, success] on successful HistoryFetchEvent', () async {
       final sampleEntry = HistoryEntry(
-        activityId: 'act-1',
+        checkinId: 'chk-1',
         latestTimestamp: DateTime.now(),
         overallStatus: 'complete',
         records: [
           HistoryRecord(
             type: 'cough',
-            activityId: 'act-1',
+            checkinId: 'chk-1',
             timestamp: DateTime.now(),
             status: 'complete',
           ),
@@ -73,7 +73,7 @@ void main() {
 
     test('HistoryClearEvent resets state to initial (account isolation on logout)', () async {
       final sampleEntry = HistoryEntry(
-        activityId: 'act-1',
+        checkinId: 'chk-1',
         latestTimestamp: DateTime.now(),
         overallStatus: 'complete',
         records: [],

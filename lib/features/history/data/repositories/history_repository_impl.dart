@@ -3,7 +3,7 @@ import '../../domain/repositories/history_repository.dart';
 import '../datasources/history_remote_data_source.dart';
 
 /// Implementation of [HistoryRepository] that fetches from the History API
-/// and groups records by activity_id.
+/// and groups records by checkin_id.
 class HistoryRepositoryImpl implements HistoryRepository {
   final HistoryRemoteDataSource _remoteDataSource;
   int _totalCount = 0;
@@ -32,18 +32,18 @@ class HistoryRepositoryImpl implements HistoryRepository {
       }
     }
 
-    // Group by activity_id
-    return _groupByActivityId(records);
+    // Group by checkin_id
+    return _groupByCheckinId(records);
   }
 
-  /// Groups [HistoryRecord]s by their activity_id into consolidated [HistoryEntry]s.
-  /// Records with the same activity_id are merged into a single entry.
+  /// Groups [HistoryRecord]s by their checkin_id into consolidated [HistoryEntry]s.
+  /// Records with the same checkin_id are merged into a single entry.
   /// Sorted by most recent timestamp, newest first.
-  List<HistoryEntry> _groupByActivityId(List<HistoryRecord> records) {
+  List<HistoryEntry> _groupByCheckinId(List<HistoryRecord> records) {
     final Map<String, List<HistoryRecord>> groups = {};
 
     for (final record in records) {
-      final key = record.activityId.isNotEmpty ? record.activityId : record.hashCode.toString();
+      final key = record.checkinId.isNotEmpty ? record.checkinId : record.hashCode.toString();
       groups.putIfAbsent(key, () => []).add(record);
     }
 
@@ -63,7 +63,7 @@ class HistoryRepositoryImpl implements HistoryRepository {
       final overallStatus = hasComplete ? 'complete' : 'failed';
 
       entries.add(HistoryEntry(
-        activityId: entry.key,
+        checkinId: entry.key,
         latestTimestamp: latestTimestamp,
         overallStatus: overallStatus,
         records: groupRecords,

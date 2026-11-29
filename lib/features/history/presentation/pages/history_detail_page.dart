@@ -787,10 +787,10 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                   ),
                 ],
               ),
-              if (entry.activityId.isNotEmpty) ...[
+              if (entry.checkinId.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(
-                  'Activity ID: ${entry.activityId}',
+                  'Check-in ID: ${entry.checkinId}',
                   style: const TextStyle(fontSize: 11, color: AppColors.textSecondary, fontFamily: 'monospace'),
                 ),
               ],

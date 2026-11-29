@@ -76,17 +76,25 @@ class ProfilePage extends StatelessWidget {
 
   Widget _buildProfileHeader(BuildContext context) {
     final authState = context.watch<AuthBloc>().state;
+    // cachedName comes from GET /profile (via ApiClient.updateUserName)
     final cachedName = sl<ApiClient>().userName;
     final cachedEmail = sl<ApiClient>().userEmail;
 
     String email = cachedEmail ?? 'user@example.com';
+    // Priority: Profile API name (cachedName) > AuthBloc state name > email prefix
     String displayName = (cachedName != null && cachedName.isNotEmpty) ? cachedName : 'User';
 
     if (authState is AuthAuthenticated) {
       email = authState.user.email;
-      displayName = (authState.user.name != null && authState.user.name!.isNotEmpty)
-          ? authState.user.name!
-          : ((cachedName != null && cachedName.isNotEmpty) ? cachedName : email.split('@').first);
+      // If the profile API has already populated a name, prefer it;
+      // otherwise fall back to the name stored in the auth token.
+      if (cachedName != null && cachedName.isNotEmpty) {
+        displayName = cachedName;
+      } else if (authState.user.name != null && authState.user.name!.isNotEmpty) {
+        displayName = authState.user.name!;
+      } else {
+        displayName = email.split('@').first;
+      }
     }
 
     return Column(

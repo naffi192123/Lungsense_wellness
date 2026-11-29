@@ -8,7 +8,7 @@ import '../bloc/history_event.dart';
 import '../bloc/history_state.dart';
 import '../../domain/entities/history_entry.dart';
 
-/// Screen listing consolidated historical activities (grouped by activity_id)
+/// Screen listing consolidated historical activities (grouped by checkin_id)
 /// fetched from the GET /history API endpoint.
 class HistoryPage extends StatelessWidget {
   final VoidCallback? onBack;

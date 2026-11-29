@@ -3,7 +3,7 @@ import 'package:equatable/equatable.dart';
 /// Represents a single raw record returned by the GET /history API.
 class HistoryRecord extends Equatable {
   final String type; // 'cough', 'breathing', or 'symptom'
-  final String activityId;
+  final String checkinId;
   final DateTime timestamp;
   final String status; // 'complete' or 'failed'
   final Map<String, dynamic>? results;
@@ -11,7 +11,7 @@ class HistoryRecord extends Equatable {
 
   const HistoryRecord({
     required this.type,
-    required this.activityId,
+    required this.checkinId,
     required this.timestamp,
     required this.status,
     this.results,
@@ -21,7 +21,7 @@ class HistoryRecord extends Equatable {
   factory HistoryRecord.fromJson(Map<String, dynamic> json) {
     return HistoryRecord(
       type: json['type'] as String? ?? 'unknown',
-      activityId: json['activity_id'] as String? ?? '',
+      checkinId: json['checkin_id'] as String? ?? '',
       timestamp: json['timestamp'] != null
           ? (DateTime.tryParse(json['timestamp'].toString())?.toLocal() ??
               DateTime.now())
@@ -35,19 +35,19 @@ class HistoryRecord extends Equatable {
   }
 
   @override
-  List<Object?> get props => [type, activityId, timestamp, status, results, error];
+  List<Object?> get props => [type, checkinId, timestamp, status, results, error];
 }
 
-/// Represents a consolidated history entry grouped by activity_id.
-/// Multiple [HistoryRecord]s sharing the same activity_id are merged into one entry.
+/// Represents a consolidated history entry grouped by checkin_id.
+/// Multiple [HistoryRecord]s sharing the same checkin_id are merged into one entry.
 class HistoryEntry extends Equatable {
-  final String activityId;
+  final String checkinId;
   final DateTime latestTimestamp;
   final String overallStatus; // 'complete' if any record is complete, else 'failed'
   final List<HistoryRecord> records;
 
   const HistoryEntry({
-    required this.activityId,
+    required this.checkinId,
     required this.latestTimestamp,
     required this.overallStatus,
     required this.records,
@@ -110,5 +110,5 @@ class HistoryEntry extends Equatable {
   }
 
   @override
-  List<Object?> get props => [activityId, latestTimestamp, overallStatus, records];
+  List<Object?> get props => [checkinId, latestTimestamp, overallStatus, records];
 }
