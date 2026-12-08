@@ -55,7 +55,12 @@ add_subdirectory("runner")
 
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
-include(flutter/generated_plugins.cmake)
+# Filter out flutter_local_notifications_windows (requires Visual Studio ATL)
+# since NotificationService uses an in-app reminder fallback on Windows.
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/flutter/generated_plugins.cmake" _GENERATED_PLUGINS_CMAKE)
+string(REGEX REPLACE "  flutter_local_notifications_windows[\r\n]+" "" _GENERATED_PLUGINS_CMAKE "${_GENERATED_PLUGINS_CMAKE}")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated_plugins_filtered.cmake" "${_GENERATED_PLUGINS_CMAKE}")
+include("${CMAKE_CURRENT_BINARY_DIR}/generated_plugins_filtered.cmake")
 
 
 # === Installation ===

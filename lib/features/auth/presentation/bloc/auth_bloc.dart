@@ -12,6 +12,7 @@ import '../../domain/usecases/google_sign_in_usecase.dart';
 import '../../domain/usecases/observe_user_usecase.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../../../core/di/injection_container.dart';
+import '../../../../core/notifications/notification_service.dart';
 import '../../../dashboard/presentation/bloc/wellness_bloc.dart';
 import '../../../dashboard/presentation/bloc/wellness_event.dart';
 import '../../../history/presentation/bloc/history_bloc.dart';
@@ -134,6 +135,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     if (sl.isRegistered<HistoryBloc>()) {
       sl<HistoryBloc>().add(const HistoryClearEvent());
     }
+    if (sl.isRegistered<NotificationService>()) {
+      await sl<NotificationService>().cancelAll();
+    }
     final result = await _logoutUseCase(const NoParams());
     result.fold(
       (failure) => emit(AuthError(failure.message)),
@@ -174,6 +178,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
       if (sl.isRegistered<HistoryBloc>()) {
         sl<HistoryBloc>().add(const HistoryClearEvent());
+      }
+      if (sl.isRegistered<NotificationService>()) {
+        unawaited(sl<NotificationService>().cancelAll());
       }
       emit(const AuthUnauthenticated());
     }

@@ -5,6 +5,8 @@ import '../constants/app_constants.dart';
 import '../network/api_client.dart';
 import '../network/network_info.dart';
 import '../network/network_cubit.dart';
+import '../notifications/notification_preferences.dart';
+import '../notifications/notification_service.dart';
 import '../../features/auth/data/datasources/auth_remote_data_source.dart';
 import '../../features/auth/data/repositories/auth_repository_impl.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
@@ -77,6 +79,10 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<NetworkInfo>(() => NetworkInfoImpl());
   sl.registerFactory<NetworkCubit>(() => NetworkCubit(sl()));
   sl.registerLazySingleton<ApiClient>(() => ApiClient(sl(), sl(), sl()));
+  sl.registerLazySingleton<NotificationPreferences>(() => NotificationPreferences(sl()));
+  sl.registerLazySingleton<NotificationService>(
+    () => NotificationService(preferences: sl(), apiClient: sl()),
+  );
 
   // ==========================================
   // Features Layer - Authentication & Profile

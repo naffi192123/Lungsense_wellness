@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/notifications/notification_service.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../bloc/wellness_bloc.dart';
@@ -33,6 +34,8 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   late int _currentTabIndex;
   final List<int> _tabHistory = [0];
+  StreamSubscription<String>? _inAppReminderSubscription;
+  bool? _lastSyncedCheckinCompletion;
 
   @override
   void initState() {
@@ -47,6 +50,50 @@ class _DashboardPageState extends State<DashboardPage> {
     }
     // Fetch the latest profile name from GET /profile and refresh the display name
     _fetchAndRefreshProfileName();
+
+    if (sl.isRegistered<NotificationService>()) {
+      _inAppReminderSubscription =
+          sl<NotificationService>().onInAppReminder.listen((title) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('$title — Complete your 3-step check-in.'),
+            duration: const Duration(seconds: 6),
+            action: SnackBarAction(
+              label: 'Start',
+              onPressed: _openDailyCheckin,
+            ),
+          ),
+        );
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _inAppReminderSubscription?.cancel();
+    super.dispose();
+  }
+
+  void _syncNotificationIfNeeded(bool completedToday) {
+    if (_lastSyncedCheckinCompletion == completedToday) return;
+    _lastSyncedCheckinCompletion = completedToday;
+    if (!sl.isRegistered<NotificationService>()) return;
+
+    String? userId;
+    final authState = context.read<AuthBloc>().state;
+    if (authState is AuthAuthenticated && authState.user.id.isNotEmpty) {
+      userId = authState.user.id;
+    } else if (sl.isRegistered<ApiClient>()) {
+      userId = sl<ApiClient>().userId;
+    }
+
+    unawaited(
+      sl<NotificationService>().syncDailyReminder(
+        userId: userId,
+        completedToday: completedToday,
+      ),
+    );
   }
 
   /// Fetches the user's display name from GET /profile and updates [ApiClient.userName].
@@ -949,6 +996,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _buildQuickActionsGrid(WellnessState state, [HistoryState? historyState]) {
     final isCompleted = _isCheckinCompletedToday(state, historyState);
+    _syncNotificationIfNeeded(isCompleted);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
