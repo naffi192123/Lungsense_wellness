@@ -85,8 +85,14 @@ class NotificationService {
         return;
       }
 
+      if (kIsWeb) {
+        // Web uses the in-app timer fallback (v19 does not ship a web plugin).
+        _initialized = true;
+        return;
+      }
+
       await _plugin.initialize(
-        settings: initSettings,
+        initSettings,
         onDidReceiveNotificationResponse: _onNotificationResponse,
       );
 
@@ -142,15 +148,8 @@ class NotificationService {
     await init();
 
     if (kIsWeb) {
-      try {
-        final webPlugin = _plugin.resolvePlatformSpecificImplementation<
-            WebFlutterLocalNotificationsPlugin>();
-        final granted = await webPlugin?.requestNotificationsPermission();
-        // Even if browser notification permission is declined, in-app fallback works.
-        return granted ?? true;
-      } catch (_) {
-        return true;
-      }
+      // Web uses the in-app reminder fallback cleanly.
+      return true;
     }
 
     if (defaultTargetPlatform == TargetPlatform.android) {
@@ -305,11 +304,11 @@ class NotificationService {
 
     try {
       await _plugin.zonedSchedule(
-        id: dailyCheckinNotificationId,
-        title: notificationTitle,
-        body: notificationBody,
-        scheduledDate: scheduledDate,
-        notificationDetails: details,
+        dailyCheckinNotificationId,
+        notificationTitle,
+        notificationBody,
+        scheduledDate,
+        details,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         matchDateTimeComponents: DateTimeComponents.time,
         payload: AppRouter.dailyCheckinPath,
@@ -330,16 +329,6 @@ class NotificationService {
 
     _fallbackTimer = Timer(delay, () async {
       _inAppReminderController.add(notificationTitle);
-      if (kIsWeb) {
-        try {
-          await _plugin.show(
-            id: dailyCheckinNotificationId,
-            title: notificationTitle,
-            body: notificationBody,
-            payload: AppRouter.dailyCheckinPath,
-          );
-        } catch (_) {}
-      }
       // Re-schedule for tomorrow if still enabled for the current user.
       final userId = _apiClient.userId;
       if (_preferences.isEnabled(userId)) {
@@ -354,7 +343,7 @@ class NotificationService {
     _fallbackTimer = null;
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) return;
     try {
-      await _plugin.cancel(id: dailyCheckinNotificationId);
+      await _plugin.cancel(dailyCheckinNotificationId);
     } catch (_) {}
   }
 

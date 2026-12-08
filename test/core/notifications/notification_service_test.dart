@@ -46,21 +46,20 @@ void main() {
     mockApiClient = MockApiClient();
 
     when(() => mockPlugin.initialize(
-          settings: any(named: 'settings'),
+          any(),
           onDidReceiveNotificationResponse:
               any(named: 'onDidReceiveNotificationResponse'),
         )).thenAnswer((_) async => true);
     when(() => mockPlugin.getNotificationAppLaunchDetails())
         .thenAnswer((_) async => null);
-    when(() => mockPlugin.cancel(id: any(named: 'id')))
-        .thenAnswer((_) async {});
+    when(() => mockPlugin.cancel(any())).thenAnswer((_) async {});
     when(() => mockPlugin.cancelAll()).thenAnswer((_) async {});
     when(() => mockPlugin.zonedSchedule(
-          id: any(named: 'id'),
-          title: any(named: 'title'),
-          body: any(named: 'body'),
-          scheduledDate: any(named: 'scheduledDate'),
-          notificationDetails: any(named: 'notificationDetails'),
+          any(),
+          any(),
+          any(),
+          any(),
+          any(),
           androidScheduleMode: any(named: 'androidScheduleMode'),
           matchDateTimeComponents: any(named: 'matchDateTimeComponents'),
           payload: any(named: 'payload'),
@@ -167,13 +166,13 @@ void main() {
       );
 
       verify(() => mockPlugin.cancel(
-          id: NotificationService.dailyCheckinNotificationId)).called(1);
+          NotificationService.dailyCheckinNotificationId)).called(1);
       verifyNever(() => mockPlugin.zonedSchedule(
-            id: any(named: 'id'),
-            title: any(named: 'title'),
-            body: any(named: 'body'),
-            scheduledDate: any(named: 'scheduledDate'),
-            notificationDetails: any(named: 'notificationDetails'),
+            any(),
+            any(),
+            any(),
+            any(),
+            any(),
             androidScheduleMode: any(named: 'androidScheduleMode'),
             matchDateTimeComponents: any(named: 'matchDateTimeComponents'),
             payload: any(named: 'payload'),
