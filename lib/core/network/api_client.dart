@@ -25,7 +25,20 @@ class ApiClient {
   static const String _userEmailKey = 'user_email';
   static const String _userNameKey = 'user_name';
 
+  String _ianaTimezone = 'UTC';
+
   ApiClient(this._client, this._box, [this._networkInfo]);
+
+  /// Current IANA timezone string sent in `X-Timezone` headers.
+  String get timezone => _ianaTimezone;
+
+  /// Updates the IANA timezone string sent in `X-Timezone` headers.
+  void setTimezone(String ianaTimezone) {
+    final trimmed = ianaTimezone.trim();
+    if (trimmed.isNotEmpty) {
+      _ianaTimezone = trimmed;
+    }
+  }
 
   Future<void> _ensureNetworkAvailable() async {
     if (_networkInfo != null) {
@@ -85,6 +98,7 @@ class ApiClient {
   Map<String, String> _headers({bool isMultipart = false}) {
     final headers = <String, String>{
       'Accept': 'application/json',
+      'X-Timezone': _ianaTimezone,
     };
     if (!isMultipart) {
       headers['Content-Type'] = 'application/json';
@@ -170,6 +184,26 @@ class ApiClient {
         final refreshed = await _attemptRefresh();
         if (refreshed) {
           response = await _client.put(uri, headers: _headers(), body: encodedBody);
+        }
+      }
+      return response;
+    } on SocketException catch (_) {
+      throw const ConnectionException('Unable to reach backend server. Please check your internet connection.');
+    } on http.ClientException catch (_) {
+      throw const ConnectionException('Network request failed. Please check your internet connection.');
+    }
+  }
+
+  /// Perform a HTTP DELETE request.
+  Future<http.Response> delete(String path) async {
+    await _ensureNetworkAvailable();
+    try {
+      final uri = Uri.parse('$_baseUrl$path');
+      var response = await _client.delete(uri, headers: _headers());
+      if (response.statusCode == 401) {
+        final refreshed = await _attemptRefresh();
+        if (refreshed) {
+          response = await _client.delete(uri, headers: _headers());
         }
       }
       return response;

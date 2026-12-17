@@ -21,6 +21,10 @@ import '../../../history/presentation/bloc/history_bloc.dart';
 import '../../../history/presentation/bloc/history_event.dart';
 import '../../../history/presentation/bloc/history_state.dart';
 import '../../../history/domain/entities/history_entry.dart';
+import '../../../doctor_links/presentation/bloc/doctor_links_bloc.dart';
+import '../../../doctor_links/presentation/bloc/doctor_links_event.dart';
+import '../../../doctor_links/presentation/bloc/doctor_links_state.dart';
+import '../../../doctor_links/presentation/widgets/doctor_link_widgets.dart';
 
 /// The central dashboard screen managing navigation tabs and real health metrics.
 class DashboardPage extends StatefulWidget {
@@ -31,7 +35,8 @@ class DashboardPage extends StatefulWidget {
   State<DashboardPage> createState() => _DashboardPageState();
 }
 
-class _DashboardPageState extends State<DashboardPage> {
+class _DashboardPageState extends State<DashboardPage>
+    with WidgetsBindingObserver {
   late int _currentTabIndex;
   final List<int> _tabHistory = [0];
   StreamSubscription<String>? _inAppReminderSubscription;
@@ -40,6 +45,7 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _currentTabIndex = widget.initialTab;
     _tabHistory.clear();
     _tabHistory.add(widget.initialTab);
@@ -47,6 +53,9 @@ class _DashboardPageState extends State<DashboardPage> {
     context.read<WellnessBloc>().add(const WellnessFetchDataEvent());
     if (sl.isRegistered<HistoryBloc>()) {
       sl<HistoryBloc>().add(const HistoryFetchEvent());
+    }
+    if (sl.isRegistered<DoctorLinksBloc>()) {
+      sl<DoctorLinksBloc>().add(const DoctorLinksLoadPendingCountsEvent());
     }
     // Fetch the latest profile name from GET /profile and refresh the display name
     _fetchAndRefreshProfileName();
@@ -70,7 +79,16 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        sl.isRegistered<DoctorLinksBloc>()) {
+      sl<DoctorLinksBloc>().add(const DoctorLinksLoadPendingCountsEvent());
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _inAppReminderSubscription?.cancel();
     super.dispose();
   }
@@ -258,6 +276,10 @@ class _DashboardPageState extends State<DashboardPage> {
               if (sl.isRegistered<HistoryBloc>()) {
                 sl<HistoryBloc>().add(const HistoryRefreshEvent());
               }
+              if (sl.isRegistered<DoctorLinksBloc>()) {
+                sl<DoctorLinksBloc>()
+                    .add(const DoctorLinksLoadPendingCountsEvent());
+              }
             },
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -327,6 +349,10 @@ class _DashboardPageState extends State<DashboardPage> {
                     )
                   else
                     _buildQuickActionsGrid(state),
+                  if (sl.isRegistered<DoctorLinksBloc>()) ...[
+                    const SizedBox(height: 14),
+                    _buildDoctorConnectionsBanner(),
+                  ],
                   const SizedBox(height: 24),
 
                   // Wellness Scorecard (Lungs Health Score Circular Dial Card)
@@ -991,6 +1017,94 @@ class _DashboardPageState extends State<DashboardPage> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildDoctorConnectionsBanner() {
+    return BlocBuilder<DoctorLinksBloc, DoctorLinksState>(
+      bloc: sl<DoctorLinksBloc>(),
+      builder: (context, linksState) {
+        final incoming = linksState.incomingPendingCount;
+        final hasIncoming = incoming > 0;
+
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => context.push(
+            hasIncoming ? '/doctor-connections/requests' : '/doctor-connections',
+          ),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: hasIncoming
+                    ? AppColors.error.withValues(alpha: 0.4)
+                    : AppColors.border,
+              ),
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: (hasIncoming
+                          ? AppColors.error
+                          : AppColors.supportingGreen)
+                      .withValues(alpha: 0.12),
+                  child: Icon(
+                    Icons.medical_services_outlined,
+                    color: hasIncoming
+                        ? AppColors.error
+                        : AppColors.supportingGreen,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Doctor Connections',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: AppColors.text,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        hasIncoming
+                            ? '$incoming pending doctor request${incoming == 1 ? '' : 's'} to review'
+                            : 'Share wellness records securely with LungSense Pro',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: hasIncoming
+                              ? AppColors.error
+                              : AppColors.textSecondary,
+                          fontWeight: hasIncoming
+                              ? FontWeight.w600
+                              : FontWeight.normal,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (hasIncoming) ...[
+                  PendingCountBadge(count: incoming),
+                  const SizedBox(width: 6),
+                ],
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.textSecondary,
+                  size: 20,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 

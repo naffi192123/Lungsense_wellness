@@ -55,6 +55,10 @@ import '../../features/history/data/datasources/history_remote_data_source.dart'
 import '../../features/history/data/repositories/history_repository_impl.dart';
 import '../../features/history/domain/repositories/history_repository.dart';
 import '../../features/history/presentation/bloc/history_bloc.dart';
+import '../../features/doctor_links/data/datasources/doctor_links_remote_data_source.dart';
+import '../../features/doctor_links/data/repositories/doctor_links_repository_impl.dart';
+import '../../features/doctor_links/domain/repositories/doctor_links_repository.dart';
+import '../../features/doctor_links/presentation/bloc/doctor_links_bloc.dart';
 
 /// Service Locator instance.
 final sl = GetIt.instance;
@@ -225,5 +229,16 @@ Future<void> initDependencies() async {
       scoreRemoteDataSource: sl(),
       wellnessRepository: sl(),
     ),
+  );
+
+  // Doctor Connections Feature (LungSense Wellness <-> LungSense Pro)
+  sl.registerLazySingleton<DoctorLinksRemoteDataSource>(
+    () => DoctorLinksRemoteDataSourceImpl(sl()),
+  );
+  sl.registerLazySingleton<DoctorLinksRepository>(
+    () => DoctorLinksRepositoryImpl(remoteDataSource: sl()),
+  );
+  sl.registerLazySingleton(
+    () => DoctorLinksBloc(repository: sl()),
   );
 }

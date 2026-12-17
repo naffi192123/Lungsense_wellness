@@ -11,6 +11,9 @@ import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../dashboard/presentation/bloc/wellness_bloc.dart';
 import '../../../history/presentation/bloc/history_bloc.dart';
+import '../../../doctor_links/presentation/bloc/doctor_links_bloc.dart';
+import '../../../doctor_links/presentation/bloc/doctor_links_state.dart';
+import '../../../doctor_links/presentation/widgets/doctor_link_widgets.dart';
 
 /// Page showing user settings, profile variables, and session logging out options.
 class ProfilePage extends StatelessWidget {
@@ -44,6 +47,10 @@ class ProfilePage extends StatelessWidget {
                     _SettingsItem(Icons.password_rounded, 'Change Password', route: '/change-password'),
                   ],
                 ),
+                const SizedBox(height: 16),
+
+                // Doctor Connections Group (LungSense Pro Integration)
+                _buildDoctorConnectionsGroup(context),
                 const SizedBox(height: 16),
 
                 // Notifications Settings Group
@@ -152,6 +159,91 @@ class ProfilePage extends StatelessWidget {
               ),
         ),
       ],
+    );
+  }
+
+  Widget _buildDoctorConnectionsGroup(BuildContext context) {
+    Widget buildTile(int incomingCount) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(left: 4.0, bottom: 8.0),
+            child: Text(
+              'CARE & SHARING',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16.0),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(16.0),
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                leading: const Icon(
+                  Icons.medical_services_outlined,
+                  color: AppColors.supportingGreen,
+                  size: 22,
+                ),
+                title: const Text(
+                  'Doctor Connections',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                    color: AppColors.text,
+                  ),
+                ),
+                subtitle: Text(
+                  incomingCount > 0
+                      ? '$incomingCount pending doctor request${incomingCount == 1 ? '' : 's'}'
+                      : 'Manage data sharing with LungSense Pro doctors',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: incomingCount > 0
+                        ? AppColors.error
+                        : AppColors.textSecondary,
+                    fontWeight: incomingCount > 0
+                        ? FontWeight.w600
+                        : FontWeight.normal,
+                  ),
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (incomingCount > 0) ...[
+                      PendingCountBadge(count: incomingCount),
+                      const SizedBox(width: 6),
+                    ],
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.border,
+                    ),
+                  ],
+                ),
+                onTap: () => context.push('/doctor-connections'),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (!sl.isRegistered<DoctorLinksBloc>()) {
+      return buildTile(0);
+    }
+
+    return BlocBuilder<DoctorLinksBloc, DoctorLinksState>(
+      bloc: sl<DoctorLinksBloc>(),
+      builder: (context, state) => buildTile(state.incomingPendingCount),
     );
   }
 

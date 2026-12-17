@@ -17,6 +17,8 @@ import '../../../dashboard/presentation/bloc/wellness_bloc.dart';
 import '../../../dashboard/presentation/bloc/wellness_event.dart';
 import '../../../history/presentation/bloc/history_bloc.dart';
 import '../../../history/presentation/bloc/history_event.dart';
+import '../../../doctor_links/presentation/bloc/doctor_links_bloc.dart';
+import '../../../doctor_links/presentation/bloc/doctor_links_event.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';
 
@@ -78,7 +80,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     ));
     result.fold(
       (failure) => emit(AuthError(failure.message)),
-      (user) => emit(AuthAuthenticated(user)),
+      (user) {
+        if (sl.isRegistered<DoctorLinksBloc>()) {
+          sl<DoctorLinksBloc>().add(const DoctorLinksLoadPendingCountsEvent());
+        }
+        emit(AuthAuthenticated(user));
+      },
     );
   }
 
@@ -91,7 +98,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     ));
     result.fold(
       (failure) => emit(AuthError(failure.message)),
-      (user) => emit(AuthAuthenticated(user)),
+      (user) {
+        if (sl.isRegistered<DoctorLinksBloc>()) {
+          sl<DoctorLinksBloc>().add(const DoctorLinksLoadPendingCountsEvent());
+        }
+        emit(AuthAuthenticated(user));
+      },
     );
   }
 
@@ -135,6 +147,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     if (sl.isRegistered<HistoryBloc>()) {
       sl<HistoryBloc>().add(const HistoryClearEvent());
     }
+    if (sl.isRegistered<DoctorLinksBloc>()) {
+      sl<DoctorLinksBloc>().add(const DoctorLinksClearEvent());
+    }
     if (sl.isRegistered<NotificationService>()) {
       await sl<NotificationService>().cancelAll();
     }
@@ -170,6 +185,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   void _onUserChanged(AuthUserChangedEvent event, Emitter<AuthState> emit) {
     if (event.user != null) {
+      if (sl.isRegistered<DoctorLinksBloc>()) {
+        sl<DoctorLinksBloc>().add(const DoctorLinksLoadPendingCountsEvent());
+      }
       emit(AuthAuthenticated(event.user!));
     } else {
       // Clear account-specific cache on unauthenticated session
@@ -178,6 +196,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
       if (sl.isRegistered<HistoryBloc>()) {
         sl<HistoryBloc>().add(const HistoryClearEvent());
+      }
+      if (sl.isRegistered<DoctorLinksBloc>()) {
+        sl<DoctorLinksBloc>().add(const DoctorLinksClearEvent());
       }
       if (sl.isRegistered<NotificationService>()) {
         unawaited(sl<NotificationService>().cancelAll());

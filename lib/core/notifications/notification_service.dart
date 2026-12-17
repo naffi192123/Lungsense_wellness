@@ -118,13 +118,16 @@ class NotificationService {
     tz_data.initializeTimeZones();
     if (kIsWeb) {
       tz.setLocalLocation(tz.getLocation('UTC'));
+      _apiClient.setTimezone('UTC');
       return;
     }
     try {
       final tzInfo = await FlutterTimezone.getLocalTimezone();
       tz.setLocalLocation(tz.getLocation(tzInfo.identifier));
+      _apiClient.setTimezone(tzInfo.identifier);
     } catch (_) {
       tz.setLocalLocation(tz.getLocation('UTC'));
+      _apiClient.setTimezone('UTC');
     }
   }
 

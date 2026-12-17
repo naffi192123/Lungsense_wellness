@@ -28,6 +28,14 @@ import '../../features/profile/presentation/pages/privacy_policy_page.dart';
 import '../../features/profile/presentation/pages/terms_of_use_page.dart';
 import '../../features/daily_checkin/presentation/pages/daily_checkin_page.dart';
 import '../../features/daily_checkin/presentation/bloc/daily_checkin_bloc.dart';
+import '../../features/doctor_links/domain/entities/doctor_link_entities.dart';
+import '../../features/doctor_links/presentation/bloc/doctor_links_bloc.dart';
+import '../../features/doctor_links/presentation/pages/connect_doctor_page.dart';
+import '../../features/doctor_links/presentation/pages/doctor_connection_detail_page.dart';
+import '../../features/doctor_links/presentation/pages/doctor_connections_page.dart';
+import '../../features/doctor_links/presentation/pages/doctor_request_consent_page.dart';
+import '../../features/doctor_links/presentation/pages/doctor_requests_page.dart';
+import '../../features/doctor_links/presentation/pages/sharing_history_page.dart';
 
 /// Central routing management using GoRouter.
 abstract class AppRouter {
@@ -70,6 +78,18 @@ abstract class AppRouter {
   static const String privacyPolicyName = 'privacy-policy';
   static const String termsOfUsePath = '/terms-of-use';
   static const String termsOfUseName = 'terms-of-use';
+  static const String doctorConnectionsPath = '/doctor-connections';
+  static const String doctorConnectionsName = 'doctor-connections';
+  static const String connectDoctorPath = '/doctor-connections/connect';
+  static const String connectDoctorName = 'connect-doctor';
+  static const String doctorRequestsPath = '/doctor-connections/requests';
+  static const String doctorRequestsName = 'doctor-requests';
+  static const String doctorRequestConsentPath = '/doctor-connections/requests/review';
+  static const String doctorRequestConsentName = 'doctor-request-consent';
+  static const String doctorConnectionDetailsPath = '/doctor-connections/details';
+  static const String doctorConnectionDetailsName = 'doctor-connection-details';
+  static const String sharingHistoryPath = '/doctor-connections/history';
+  static const String sharingHistoryName = 'sharing-history';
 
   /// GoRouter configuration.
   static final GoRouter router = GoRouter(
@@ -259,6 +279,64 @@ abstract class AppRouter {
         path: termsOfUsePath,
         name: termsOfUseName,
         builder: (context, state) => const TermsOfUsePage(),
+      ),
+      GoRoute(
+        path: doctorConnectionsPath,
+        name: doctorConnectionsName,
+        builder: (context, state) => BlocProvider.value(
+          value: sl<DoctorLinksBloc>(),
+          child: const DoctorConnectionsPage(),
+        ),
+      ),
+      GoRoute(
+        path: connectDoctorPath,
+        name: connectDoctorName,
+        builder: (context, state) => BlocProvider.value(
+          value: sl<DoctorLinksBloc>(),
+          child: ConnectDoctorPage(
+            initialDoctorEmail: state.extra as String?,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: doctorRequestsPath,
+        name: doctorRequestsName,
+        builder: (context, state) => BlocProvider.value(
+          value: sl<DoctorLinksBloc>(),
+          child: DoctorRequestsPage(
+            initialTab: (state.extra as int?) ?? 0,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: doctorRequestConsentPath,
+        name: doctorRequestConsentName,
+        builder: (context, state) {
+          final request = state.extra as DoctorRequestEntity;
+          return BlocProvider.value(
+            value: sl<DoctorLinksBloc>(),
+            child: DoctorRequestConsentPage(request: request),
+          );
+        },
+      ),
+      GoRoute(
+        path: doctorConnectionDetailsPath,
+        name: doctorConnectionDetailsName,
+        builder: (context, state) {
+          final connection = state.extra as DoctorConnectionEntity;
+          return BlocProvider.value(
+            value: sl<DoctorLinksBloc>(),
+            child: DoctorConnectionDetailPage(connection: connection),
+          );
+        },
+      ),
+      GoRoute(
+        path: sharingHistoryPath,
+        name: sharingHistoryName,
+        builder: (context, state) => BlocProvider.value(
+          value: sl<DoctorLinksBloc>(),
+          child: const SharingHistoryPage(),
+        ),
       ),
     ],
   );
