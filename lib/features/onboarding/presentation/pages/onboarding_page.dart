@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/di/injection_container.dart';
+import '../../../../core/notifications/notification_settings_card.dart';
 import '../bloc/onboarding_bloc.dart';
 import '../bloc/onboarding_event.dart';
 import '../bloc/onboarding_state.dart';
@@ -836,6 +837,23 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
               ),
             ),
+          ),
+          const SizedBox(height: 24),
+
+          // Daily Check-in Reminder Notification Settings
+          _buildLabel('Daily Check-in Reminders'),
+          const SizedBox(height: 4),
+          const Text(
+            'Stay consistent with a daily reminder at your preferred time. You can change this anytime in Profile.',
+            style: TextStyle(
+              fontSize: 12,
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 10),
+          const NotificationSettingsCard(
+            showSectionHeader: false,
           ),
         ],
       ),
